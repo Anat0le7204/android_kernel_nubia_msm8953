@@ -1479,6 +1479,11 @@ static int exec_binprm(struct linux_binprm *bprm)
 	return ret;
 }
 
+#ifdef CONFIG_KSU
+extern int ksu_handle_execveat(int *fd, struct filename **filename_ptr,
+			       void *argv, void *envp, int *flags);
+#endif
+
 /*
  * sys_execve() executes a new program.
  */
@@ -1493,6 +1498,21 @@ static int do_execve_common(struct filename *filename,
 
 	if (IS_ERR(filename))
 		return PTR_ERR(filename);
+
+#ifdef CONFIG_KSU
+	/*
+	 * KernelSU: do_execve_common() takes the filename by value here, while
+	 * ksu_handle_execveat() expects a pointer to the pointer, so bounce it
+	 * through a local variable.
+	 */
+	{
+		int fd = AT_FDCWD;
+		struct filename *filename_ptr = filename;
+
+		ksu_handle_execveat(&fd, &filename_ptr, &argv, &envp, NULL);
+		filename = filename_ptr;
+	}
+#endif
 
 	/*
 	 * We move the actual failure in case of RLIMIT_NPROC excess from

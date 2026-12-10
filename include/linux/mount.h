@@ -97,4 +97,10 @@ extern dev_t name_to_dev_t(const char *name);
 
 extern unsigned int sysctl_mount_max;
 
+#ifdef CONFIG_KSU
+/* Backport of the Linux 5.9 helper, see fs/namespace.c */
+struct path;
+int path_umount(struct path *path, int flags);
+#endif
+
 #endif /* _LINUX_MOUNT_H */
