@@ -104,7 +104,11 @@ static void setup_groups(struct root_profile *profile, struct cred *cred)
 #endif
 	}
 
-	groups_sort(group_info);
+	/*
+	 * groups_sort() is static in kernel/groups.c before 3.19, and this
+	 * tree's set_groups() already sorts the array itself, so calling it
+	 * here would only break the link.
+	 */
 	set_groups(cred, group_info);
 }
 
