@@ -1,0 +1,21 @@
+menu "KernelSU"
+
+config KSU
+	bool "KernelSU function support"
+	depends on OVERLAY_FS
+	default y
+	help
+	  Enable kernel-level root privileges on Android System.
+
+	  This tree is built-in only: the loadable-module code path relies on
+	  the LSM hook list (security_hook_heads), which does not exist before
+	  Linux 4.2, so CONFIG_KSU=m cannot work here.
+
+config KSU_DEBUG
+	bool "KernelSU debug mode"
+	depends on KSU
+	default n
+	help
+	  Enable KernelSU debug mode.
+
+endmenu
