@@ -34,3 +34,4 @@
 
 /* --- NX549 板级片段（P2 逐步接入） --- */
 #include "nx549/msm8953-nx549-pinctrl.dtsi"
+#include "nx549/msm8953-nx549-mdss.dtsi"
