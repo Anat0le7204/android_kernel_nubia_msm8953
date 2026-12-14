@@ -1,0 +1,451 @@
+/*
+ * NX549J (Nubia Z11 mini S, MSM8953) board-specific pinctrl for Linux 4.9.
+ *
+ * Source (Linux 3.18):
+ *   arch/arm64/boot/dts/qcom/NX549/msm8953-pinctrl.dtsi
+ *
+ * This file is a #include fragment that must be included AFTER the generic
+ * msm8953.dtsi / msm8953-pinctrl.dtsi (so that the &tlmm label already
+ * exists).  It only carries NX549-specific pin states plus in-place
+ * overrides of the few existing 4.9 groups whose pins/function differ from
+ * the generic MTP baseline.
+ *
+ * Ported pin groups (by function):
+ *   - 触摸 (touch):      nubia_synaptics_int / _reset / _power
+ *                       (synaptics_int_*, synaptics_reset_*, synaptics_power_*)
+ *   - 按键 (keys):       tlmm_gpio_key  (override -> gpio85/86 only)
+ *   - 传感器 (sensor):   pa224_int (pa224_*), hall_device_int (hall_sensor_int_default)
+ *   - NFC:               bcm2079x_int_pin / _en_pin / _ctl_pin   (Broadcom bcm2079x)
+ *   - 指纹 (fingerprint): gf_pwr_gpio / gf_int_gpio / gf_rst_gpio
+ *   - 音频 (audio):      cdc-dmic-clk / cdc-dmic-lines, sec-tlmm-lines (override)
+ *   - 其他:              (none)
+ *
+ * Differences vs. the 3.18 original (see per-node comments too):
+ *   1. The 3.18 file wrapped everything in "&soc { tlmm: pinctrl@1000000 {...} }"
+ *      and used /delete-node/ for wsa-vi, wsa_reset, wsa_clk,
+ *      cam_sensor_ir_cut_default/_sleep, cam_sensor_rear_vdig(_sleep),
+ *      pmx_adv7533_int, pmx_rd_nfc_int, pmx_nfc_reset.  The /delete-node/
+ *      directives are NOT carried over:
+ *        - 4.9 no longer defines pmx_rd_nfc_int / pmx_nfc_reset, so deleting
+ *          them would be a dtc error;
+ *        - the wsa-* / cam_* / adv7533 groups are simply left in place; they
+ *          are harmless unused states on this board (none of them are
+ *          referenced by the NX549 consumers) and removing shared generic
+ *          nodes is riskier than keeping them.
+ *   2. bcm2079x and hall groups used a 3.18 hybrid binding
+ *      (group-level "pins"/"qcom,pin-func"/"qcom,num-grp-pins"/"label" with
+ *      config knobs directly in the state node).  The 4.9 msm8953 binding only
+ *      documents mux{}/config{} subnodes, so these are normalised to the
+ *      standard mux/config form (function "gpio" == legacy qcom,pin-func <0>).
+ *   3. pa224_sleep used "bias-high-impedance"; that property is not part of
+ *      the msm8953 binding, so it is mapped to "bias-disable" (no pull, i.e.
+ *      high-Z), which is functionally equivalent.
+ *   4. cdc-dmic-clk / cdc-dmic-lines keep the exact 3.18 label names
+ *      (cdc_dmic_clk_act/_sus, cdc_dmic_lines_act/_sus) because the NX549
+ *      audio dtsi references them.  They coexist with the generic 4.9
+ *      cdc_dmic0_clk_act / cdc_dmic0_data_act nodes (different labels, same
+ *      pins gpio89/gpio90); only one set is ever consumed at runtime.
+ *   5. tlmm_gpio_key and sec-tlmm-lines are re-opened by node name (same
+ *      pattern as msm8953-cdp.dtsi) so their existing labels are reused
+ *      rather than defined twice.
+ */
+
+&tlmm {
+
+	/* ---- NFC: Broadcom bcm2079x (gpio16 EN, gpio17 INT, gpio87 CTL) ---- */
+	bcm2079x_int_pin {
+		bcm2079x_int_active: bcm2079x_int_active {
+			mux {
+				pins = "gpio17";
+				function = "gpio";
+			};
+			config {
+				pins = "gpio17";
+				drive-strength = <6>;
+				bias-pull-up;
+			};
+		};
+
+		bcm2079x_int_suspend: bcm2079x_int_suspend {
+			mux {
+				pins = "gpio17";
+				function = "gpio";
+			};
+			config {
+				pins = "gpio17";
+				drive-strength = <6>;
+				bias-pull-up;
+			};
+		};
+	};
+
+	bcm2079x_en_pin {
+		bcm2079x_en_active: bcm2079x_en_active {
+			mux {
+				pins = "gpio16";
+				function = "gpio";
+			};
+			config {
+				pins = "gpio16";
+				drive-strength = <6>;
+				bias-pull-up;
+			};
+		};
+
+		bcm2079x_en_suspend: bcm2079x_en_suspend {
+			mux {
+				pins = "gpio16";
+				function = "gpio";
+			};
+			config {
+				pins = "gpio16";
+				drive-strength = <6>;
+				bias-disable;
+			};
+		};
+	};
+
+	bcm2079x_ctl_pin {
+		bcm2079x_ctl_active: bcm2079x_ctl_active {
+			mux {
+				pins = "gpio87";
+				function = "gpio";
+			};
+			config {
+				pins = "gpio87";
+				drive-strength = <6>;
+				bias-pull-up;
+			};
+		};
+
+		bcm2079x_ctl_suspend: bcm2079x_ctl_suspend {
+			mux {
+				pins = "gpio87";
+				function = "gpio";
+			};
+			config {
+				pins = "gpio87";
+				drive-strength = <6>;
+				bias-disable;
+			};
+		};
+	};
+
+	/* ---- Touchscreen: Synaptics (gpio65 INT, gpio64 RESET, gpio139 POWER) ---- */
+	nubia_synaptics_int {
+		synaptics_int_active: synaptics_int_active {
+			mux {
+				pins = "gpio65";
+				function = "gpio";
+			};
+			config {
+				pins = "gpio65";
+				drive-strength = <8>;
+				bias-pull-up;
+			};
+		};
+
+		synaptics_int_suspend: synaptics_int_suspend {
+			mux {
+				pins = "gpio65";
+				function = "gpio";
+			};
+			config {
+				pins = "gpio65";
+				drive-strength = <8>;
+				bias-pull-up;
+			};
+		};
+	};
+
+	nubia_synaptics_reset {
+		synaptics_reset_active: synaptics_reset_active {
+			mux {
+				pins = "gpio64";
+				function = "gpio";
+			};
+			config {
+				pins = "gpio64";
+				drive-strength = <8>;
+				bias-pull-up;
+			};
+		};
+
+		synaptics_reset_suspend: synaptics_reset_suspend {
+			mux {
+				pins = "gpio64";
+				function = "gpio";
+			};
+			config {
+				pins = "gpio64";
+				drive-strength = <8>;
+				bias-pull-up;
+			};
+		};
+	};
+
+	nubia_synaptics_power {
+		synaptics_power_active: synaptics_power_active {
+			mux {
+				pins = "gpio139";
+				function = "gpio";
+			};
+			config {
+				pins = "gpio139";
+				drive-strength = <8>;
+				bias-pull-up;
+			};
+		};
+
+		synaptics_power_suspend: synaptics_power_suspend {
+			mux {
+				pins = "gpio139";
+				function = "gpio";
+			};
+			config {
+				pins = "gpio139";
+				drive-strength = <8>;
+				bias-pull-up;
+			};
+		};
+	};
+
+	/* ---- Accelerometer / magnetic sensor: pa224 (gpio44 INT) ---- */
+	pa224_int {
+		pa224_default: pa224_default {
+			mux {
+				pins = "gpio44";
+				function = "gpio";
+			};
+			config {
+				pins = "gpio44";
+				drive-strength = <6>;
+				bias-pull-up;
+			};
+		};
+
+		pa224_sleep: pa224_sleep {
+			mux {
+				pins = "gpio44";
+				function = "gpio";
+			};
+			config {
+				pins = "gpio44";
+				drive-strength = <6>;
+				/* 3.18 used bias-high-impedance; mapped to no-pull */
+				bias-disable;
+			};
+		};
+	};
+
+	/* ---- Hall sensor / smart-cover switch (gpio46 INT) ---- */
+	hall_device_int {
+		hall_sensor_int_default: hall_sensor_int_default {
+			mux {
+				pins = "gpio46";
+				function = "gpio";
+			};
+			config {
+				pins = "gpio46";
+				drive-strength = <6>;
+				bias-pull-up;
+			};
+		};
+	};
+
+	/* ---- Fingerprint: Goodix gf3208 (gpio35 PWR, gpio48 INT, gpio47 RST) ---- */
+	gf_pwr_gpio {
+		gf_pwr_active: gf_pwr_active {
+			mux {
+				pins = "gpio35";
+				function = "gpio";
+			};
+			config {
+				pins = "gpio35";
+				drive-strength = <10>;
+				bias-pull-up;
+			};
+		};
+
+		gf_pwr_suspend: gf_pwr_suspend {
+			mux {
+				pins = "gpio35";
+				function = "gpio";
+			};
+			config {
+				pins = "gpio35";
+				drive-strength = <10>;
+				bias-pull-up;
+			};
+		};
+	};
+
+	gf_int_gpio {
+		gf_int_active: gf_int_active {
+			mux {
+				pins = "gpio48";
+				function = "gpio";
+			};
+			config {
+				pins = "gpio48";
+				drive-strength = <16>;
+				bias-disable;
+			};
+		};
+
+		gf_int_suspend: gf_int_suspend {
+			mux {
+				pins = "gpio48";
+				function = "gpio";
+			};
+			config {
+				pins = "gpio48";
+				drive-strength = <2>;
+				bias-disable;
+			};
+		};
+	};
+
+	gf_rst_gpio {
+		gf_rst_active: gf_rst_active {
+			mux {
+				pins = "gpio47";
+				function = "gpio";
+			};
+			config {
+				pins = "gpio47";
+				drive-strength = <8>;
+				bias-pull-up;
+			};
+		};
+
+		gf_rst_suspend: gf_rst_suspend {
+			mux {
+				pins = "gpio47";
+				function = "gpio";
+			};
+			config {
+				pins = "gpio47";
+				drive-strength = <2>;
+				bias-pull-down;
+			};
+		};
+	};
+
+	/* ---- Audio: DMIC0 clock/data on gpio89/gpio90 (3.18 label names kept) ---- */
+	cdc-dmic-clk {
+		cdc_dmic_clk_act: dmic_clk_on {
+			mux {
+				pins = "gpio89";
+				function = "dmic0_clk";
+			};
+			config {
+				pins = "gpio89";
+				drive-strength = <8>;
+			};
+		};
+
+		cdc_dmic_clk_sus: dmic_clk_off {
+			mux {
+				pins = "gpio89";
+				function = "dmic0_clk";
+			};
+			config {
+				pins = "gpio89";
+				drive-strength = <2>;
+				bias-disable;
+			};
+		};
+	};
+
+	cdc-dmic-lines {
+		cdc_dmic_lines_act: dmic_lines_on {
+			mux {
+				pins = "gpio90";
+				function = "dmic0_data";
+			};
+			config {
+				pins = "gpio90";
+				drive-strength = <8>;
+			};
+		};
+
+		cdc_dmic_lines_sus: dmic_lines_off {
+			mux {
+				pins = "gpio90";
+				function = "dmic0_data";
+			};
+			config {
+				pins = "gpio90";
+				drive-strength = <2>;
+				bias-disable;
+			};
+		};
+	};
+
+	/*
+	 * ---- OVERRIDE: tlmm_gpio_key ----
+	 * 4.9 generic group claims gpio85/86/87, but NX549 uses gpio87 for the
+	 * bcm2079x NFC CTL line.  Restrict the key group to gpio85 (vol-up) and
+	 * gpio86 (camera-snapshot) as on 3.18.  Re-opened by node name so the
+	 * existing gpio_key_active/gpio_key_suspend labels are reused.
+	 */
+	tlmm_gpio_key {
+		gpio_key_active: gpio_key_active {
+			mux {
+				pins = "gpio85", "gpio86";
+				function = "gpio";
+			};
+			config {
+				pins = "gpio85", "gpio86";
+				drive-strength = <2>;
+				bias-pull-up;
+			};
+		};
+
+		gpio_key_suspend: gpio_key_suspend {
+			mux {
+				pins = "gpio85", "gpio86";
+				function = "gpio";
+			};
+			config {
+				pins = "gpio85", "gpio86";
+				drive-strength = <2>;
+				bias-pull-up;
+			};
+		};
+	};
+
+	/*
+	 * ---- OVERRIDE: sec-tlmm-lines ----
+	 * 3.18 routes the "sec" MI2S group onto gpio88/91/92/93 with the
+	 * "pri_mi2s" function (the generic 4.9 group uses gpio135-138 /
+	 * sec_mi2s).  Reproduced verbatim for fidelity.  NOTE: it shares
+	 * gpio91/92/93 with pri-tlmm-lines / pri-tlmm-ws-lines and is not
+	 * referenced by msm8953-audio.dtsi; kept only to match 3.18.
+	 */
+	sec-tlmm-lines {
+		sec_tlmm_lines_act: sec_tlmm_lines_act {
+			mux {
+				pins = "gpio88", "gpio91", "gpio92", "gpio93";
+				function = "pri_mi2s";
+			};
+			config {
+				pins = "gpio88", "gpio91", "gpio92", "gpio93";
+				drive-strength = <8>;
+			};
+		};
+
+		sec_tlmm_lines_sus: sec_tlmm_lines_sus {
+			mux {
+				pins = "gpio88", "gpio91", "gpio92", "gpio93";
+				function = "pri_mi2s";
+			};
+			config {
+				pins = "gpio88", "gpio91", "gpio92", "gpio93";
+				drive-strength = <2>;
+				bias-pull-down;
+			};
+		};
+	};
+};
