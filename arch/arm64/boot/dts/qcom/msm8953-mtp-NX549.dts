@@ -1,0 +1,33 @@
+/*
+ * Copyright (c) 2015-2019, The Linux Foundation. All rights reserved.
+ *
+ * NX549J (Nubia Z11 mini S) board DTS -- P2 skeleton.
+ *
+ * 说明（P2 阶段）：
+ *   本文件当前只做"可编译的最小骨架"：沿用 4.9 msm8953 MTP 基线，
+ *   保持与 3.18 一致的 model / board-id / pmic-id / ramoops 布局。
+ *   板级差异（regulator 电压级、techpack 音频、MDSS 面板、相机、
+ *   触摸、传感器、呼吸灯、电池数据）将在后续增量移植。
+ */
+
+/dts-v1/;
+
+#include "msm8953.dtsi"
+#include "pmi8950.dtsi"
+#include "msm8953-mtp.dtsi"
+#include "msm8953-pmi8950.dtsi"
+
+/ {
+	model = "Qualcomm Technologies, Inc. MSM8953 MTP";
+	compatible = "qcom,msm8953-mtp", "qcom,msm8953", "qcom,mtp";
+	qcom,board-id = <8 0>;
+	qcom,pmic-id = <0x010016 0x010011 0x0 0x0>;
+
+	reserved-memory {
+		ramoops_mem: ramoops_region@9ff00000 {
+			compatible = "removed-dma-pool";
+			no-map;
+			reg = <0 0x9ff00000 0 0x100000>;
+		};
+	};
+};
