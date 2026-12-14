@@ -176,15 +176,9 @@
 };
 
 /*
- * PMI8950 haptics.
- * 3.18 used the string form qcom,actuator-type = "erm".  The 4.9 driver reads
- * it as a u32 where HAP_LRA == 0 and HAP_ERM == 1, so the ERM motor must be
- * expressed as <1> -- <0> would wrongly select LRA.
- * Dropped: qcom,ztemt_vibrator_ms (no 4.9 consumer), and the LRA-only
- * qcom,lra-high-z / qcom,lra-auto-res-mode / qcom,lra-res-cal-period (ignored
- * for an ERM actuator).
+ * PMI8950 haptics are owned by nx549/msm8953-nx549-sensors.dtsi.
+ * The downstream-effective configuration is LRA (actuator-type = <0>),
+ * vmax 2700 mV and wave-play-rate 4165 us, taken from the 3.18 mtp
+ * overlay (it overrides the ERM values of the 3.18 base).  Keep a single
+ * owner for this node to avoid two fragments fighting over it.
  */
-&pmi_haptic {
-	qcom,vmax-mv = <2700>;
-	qcom,actuator-type = <1>;	/* 4.9: HAP_ERM */
-};

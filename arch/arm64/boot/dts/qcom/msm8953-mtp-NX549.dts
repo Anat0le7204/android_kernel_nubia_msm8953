@@ -37,3 +37,4 @@
 #include "nx549/msm8953-nx549-mdss.dtsi"
 #include "nx549/msm8953-nx549-peripherals.dtsi"
 #include "nx549/msm8953-nx549-regulator-pm.dtsi"
+#include "nx549/msm8953-nx549-sensors.dtsi"
