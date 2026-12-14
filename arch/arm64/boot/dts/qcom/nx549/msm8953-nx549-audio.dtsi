@@ -1,0 +1,172 @@
+/*
+ * NX549J (Nubia Z11 mini S, MSM8953) board-specific audio for Linux 4.9.
+ *
+ * Sources (Linux 3.18):
+ *   arch/arm64/boot/dts/qcom/NX549/msm8953-audio.dtsi  (board overrides)
+ *   arch/arm64/boot/dts/qcom/NX549/msm-audio.dtsi      (board DAI/codec nodes)
+ *
+ * 4.9 moved the whole audio stack out of sound/soc/msm into techpack/audio
+ * (machine driver: techpack/audio/asoc/msm8952.c, codecs: wcd-mbhc-v2 /
+ * msm-cdc-pinctrl ...).  Bindings changed:
+ *   - the 3.18 "qcom,msm-gpios" + "qcom,pinctrl-names" + "pinctrl-N" state
+ *     machine does not exist any more; pin muxing is done through separate
+ *     "qcom,msm-cdc-pinctrl" helper nodes referenced by phandles
+ *     (qcom,pri-mi2s-gpios, qcom,quin-mi2s-gpios, qcom,cdc-comp-gpios,
+ *     qcom,cdc-us-eu-gpios, qcom,cdc-ext-pa-gpios);
+ *   - the 3.18 single "qcom,cdc-ext-amp-gpios" was split into the ext-PA
+ *     GPIO (qcom,msm-spk-ext-pa) plus its pinctrl node (qcom,cdc-ext-pa-gpios);
+ *   - "qcom,msm8x16_wcd_codec" (pm8953_diangu_dig/analog) became a single
+ *     "qcom,pmic-analog-codec" + "qcom,msm-digital-codec" pair, already
+ *     present and enabled by the generic msm8953-audio.dtsi.
+ *
+ * This file is an #include fragment: it must be included AFTER msm8953.dtsi
+ * (which pulls in msm8953-pinctrl.dtsi and msm8953-audio.dtsi), so that all
+ * the labels below (&int_codec, &ext_codec, &dai_mi2s4, &i2c_2, &slim_msm,
+ * &tlmm, &soc) already exist.
+ */
+
+/* -------------------------------------------------------------------------
+ * 1. Internal codec sound card (qcom,msm8952-audio-codec)
+ * ---------------------------------------------------------------------- */
+&int_codec {
+	/*
+	 * 3.18: qcom,msm-hs-micbias-type = "external";
+	 * The generic 4.9 card defaults to "internal", NX549 uses the external
+	 * headset mic bias, so it has to be overridden.
+	 */
+	qcom,msm-hs-micbias-type = "external";
+
+	/* 3.18: qcom,msm-mbhc-hphl-swh = <1>; (4.9 generic uses <0>) */
+	qcom,msm-mbhc-hphl-swh = <1>;
+	/* qcom,msm-mbhc-gnd-swh stays <0>, same as 3.18. */
+
+	/*
+	 * 3.18: qcom,cdc-ext-amp-gpios = <&tlmm 25 0>;
+	 *       (ZTE/Nubia AW8736 external speaker PA, GPIO-controlled only)
+	 * 4.9 needs both halves: the GPIO number used by enable_spk_ext_pa()
+	 * and the phandle of a "qcom,msm-cdc-pinctrl" node, without which
+	 * msm_cdc_pinctrl_select_active_state() fails and the PA is never
+	 * powered on.  qcom,msm-ext-pa = "primary" is already inherited from
+	 * the generic card.
+	 */
+	qcom,msm-spk-ext-pa = <&tlmm 25 0>;
+	qcom,cdc-ext-pa-gpios = <&nx549_cdc_ext_pa_gpios>;
+
+	/*
+	 * 3.18 deleted qcom,cdc-us-euro-gpios: the NX549 has no US/EU
+	 * cross-connector switch.  4.9 split that binding in two, drop both.
+	 * is_us_eu_switch_gpio_support() then leaves mbhc_cfg.swap_gnd_mic
+	 * unset, exactly like on 3.18.
+	 */
+	/delete-property/ qcom,cdc-us-euro-gpios;
+	/delete-property/ qcom,cdc-us-eu-gpios;
+
+	/*
+	 * 3.18 deleted the WSA881x related properties: the NX549 has no WSA
+	 * smart speaker amplifier (it uses the AW8736 above instead).
+	 */
+	/delete-property/ asoc-wsa-codec-names;
+	/delete-property/ asoc-wsa-codec-prefixes;
+	/delete-property/ msm-vdd-wsa-switch-supply;
+	/delete-property/ qcom,msm-vdd-wsa-switch-voltage;
+	/delete-property/ qcom,msm-vdd-wsa-switch-current;
+
+	/*
+	 * 3.18 muxed the DMIC0 pins (gpio89/gpio90) through the
+	 * "qcom,msm-gpios"/"pinctrl-N" state machine ("dmic_act" states).
+	 * The 4.9 8953 machine driver has no such state machine and never
+	 * touches these pins, so keep them muxed for the whole card lifetime
+	 * with the generic pinctrl groups.  Without this the digital mics
+	 * would stay in whatever mux the bootloader left behind.
+	 */
+	pinctrl-names = "default";
+	pinctrl-0 = <&cdc_dmic0_clk_act &cdc_dmic0_data_act>;
+};
+
+/*
+ * 3.18: &soc/qcom,msm-dai-mi2s/dai_mi2s5 (qcom,msm-dai-q6-mi2s-quin) with
+ *       qcom,msm-mi2s-rx-lines = <2>; qcom,msm-mi2s-tx-lines = <4>;
+ * 3.18 numbered the MI2S DAIs differently (quin = dev-id 5, label
+ * dai_mi2s5); in 4.9 quin is dev-id 4 / label dai_mi2s4.  The generic 4.9
+ * node uses 1/2 lines, NX549 needs 2/4.
+ */
+&dai_mi2s4 {
+	qcom,msm-mi2s-rx-lines = <2>;
+	qcom,msm-mi2s-tx-lines = <4>;
+};
+
+/* -------------------------------------------------------------------------
+ * 2. External (Tasha/WCD9335) slim codec - not populated on NX549
+ * The node is "status = disabled" in the generic 4.9 dtsi, it is only
+ * stripped of the NX549-absent WSA881x / US-EU references here.
+ * ---------------------------------------------------------------------- */
+&ext_codec {
+	/delete-property/ qcom,wsa-max-devs;
+	/delete-property/ qcom,wsa-devs;
+	/delete-property/ qcom,wsa-aux-dev-prefix;
+	/delete-property/ qcom,cdc-us-euro-gpios;
+};
+
+/*
+ * 3.18 deleted the WSA881x I2C codecs (i2c@78b6000 / BLSP1 QUP2 = &i2c_2)
+ * and the SoundWire slave master of the Tasha codec.
+ */
+&i2c_2 {
+	/delete-node/ wsa881x-i2c-codec@f;
+	/delete-node/ wsa881x-i2c-codec@45;
+};
+
+&slim_msm {
+	tasha_codec {
+		/delete-node/ swr_master;
+	};
+};
+
+/* -------------------------------------------------------------------------
+ * 3. External speaker PA control (AW8736 on gpio25)
+ * Equivalent of the 3.18 CONFIG_FEATURE_ZTEMT_AUDIO_EXT_PA code, which
+ * flipped the gpio directly without any pinctrl state.  4.9 only implements
+ * the generic "qcom,msm-cdc-pinctrl" + gpio mechanism, hence this node.
+ * ---------------------------------------------------------------------- */
+&soc {
+	nx549_cdc_ext_pa_gpios: msm_cdc_pinctrl_ext_pa {
+		compatible = "qcom,msm-cdc-pinctrl";
+		pinctrl-names = "aud_active", "aud_sleep";
+		pinctrl-0 = <&nx549_ext_pa_on>;
+		pinctrl-1 = <&nx549_ext_pa_off>;
+	};
+};
+
+&tlmm {
+	/*
+	 * gpio25 is free on NX549: the generic "wsa_clk" group that uses it
+	 * as pri_mi2s_mclk_a is never selected because the WSA codec is gone.
+	 */
+	nx549-cdc-ext-pa {
+		nx549_ext_pa_on: ext_pa_on {
+			mux {
+				pins = "gpio25";
+				function = "gpio";
+			};
+			config {
+				pins = "gpio25";
+				drive-strength = <8>;
+				bias-disable;
+				output-high;
+			};
+		};
+
+		nx549_ext_pa_off: ext_pa_off {
+			mux {
+				pins = "gpio25";
+				function = "gpio";
+			};
+			config {
+				pins = "gpio25";
+				drive-strength = <8>;
+				bias-disable;
+				output-low;
+			};
+		};
+	};
+};
