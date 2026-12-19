@@ -38,6 +38,7 @@
 #define NUM_CHANNELS_STEREO 2
 #define NUM_CHANNELS_THREE 3
 #define NUM_CHANNELS_QUAD 4
+#define CVP_VERSION_LEGACY 0
 #define CVP_VERSION_2 2
 #define GAIN_Q14_FORMAT(a) (a << 14)
 
@@ -60,6 +61,44 @@ struct cvd_version_table cvd_version_table_mapping[CVD_INT_VERSION_MAX] = {
 
 static struct common_data common;
 static bool module_initialized;
+
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+static const char *nx549j_voice_session_name(u32 session_id)
+{
+	switch (session_id) {
+	case VOICE_SESSION_VSID:
+		return "voice";
+	case VOICE2_SESSION_VSID:
+		return "voice2";
+	case VOLTE_SESSION_VSID:
+		return "volte";
+	case VOIP_SESSION_VSID:
+		return "voip";
+	case QCHAT_SESSION_VSID:
+		return "qchat";
+	case VOWLAN_SESSION_VSID:
+		return "vowlan";
+	case VOICEMMODE1_VSID:
+		return "voicemmode1";
+	case VOICEMMODE2_VSID:
+		return "voicemmode2";
+	default:
+		return "unknown";
+	}
+}
+
+static const char *nx549j_voice_tx_topology_kind(u32 topology)
+{
+	switch (topology) {
+	case 0x10F71:
+		return "10f71";
+	case 0x10F89:
+		return "10f89";
+	default:
+		return "other";
+	}
+}
+#endif
 
 static int voice_send_enable_vocproc_cmd(struct voice_data *v);
 static int voice_send_netid_timing_cmd(struct voice_data *v);
@@ -990,6 +1029,9 @@ static int voice_create_mvm_cvs_session(struct voice_data *v)
 					msecs_to_jiffies(TIMEOUT_MS));
 			if (!ret) {
 				pr_err("%s: wait_event timeout\n", __func__);
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+				ret = -ETIMEDOUT;
+#endif
 				goto fail;
 			}
 			if (v->async_err > 0) {
@@ -1033,6 +1075,9 @@ static int voice_create_mvm_cvs_session(struct voice_data *v)
 					 msecs_to_jiffies(TIMEOUT_MS));
 			if (!ret) {
 				pr_err("%s: wait_event timeout\n", __func__);
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+				ret = -ETIMEDOUT;
+#endif
 				goto fail;
 			}
 			if (v->async_err > 0) {
@@ -1112,6 +1157,9 @@ static int voice_create_mvm_cvs_session(struct voice_data *v)
 					 msecs_to_jiffies(TIMEOUT_MS));
 			if (!ret) {
 				pr_err("%s: wait_event timeout\n", __func__);
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+				ret = -ETIMEDOUT;
+#endif
 				goto fail;
 			}
 			if (v->async_err > 0) {
@@ -1171,6 +1219,9 @@ static int voice_create_mvm_cvs_session(struct voice_data *v)
 					msecs_to_jiffies(TIMEOUT_MS));
 			if (!ret) {
 				pr_err("%s: wait_event timeout\n", __func__);
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+				ret = -ETIMEDOUT;
+#endif
 				goto fail;
 			}
 			if (v->async_err > 0) {
@@ -1217,6 +1268,9 @@ static int voice_create_mvm_cvs_session(struct voice_data *v)
 					 msecs_to_jiffies(TIMEOUT_MS));
 			if (!ret) {
 				pr_err("%s: wait_event timeout\n", __func__);
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+				ret = -ETIMEDOUT;
+#endif
 				goto fail;
 			}
 			if (v->async_err > 0) {
@@ -1525,6 +1579,9 @@ static int voice_send_tty_mode_cmd(struct voice_data *v)
 				 msecs_to_jiffies(TIMEOUT_MS));
 	if (!ret) {
 		pr_err("%s: wait_event timeout\n", __func__);
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+		ret = -ETIMEDOUT;
+#endif
 		goto fail;
 	}
 	if (v->async_err > 0) {
@@ -2455,6 +2512,9 @@ static int voice_send_start_voice_cmd(struct voice_data *v)
 				 msecs_to_jiffies(TIMEOUT_MS));
 	if (!ret) {
 		pr_err("%s: wait_event timeout\n", __func__);
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+		ret = -ETIMEDOUT;
+#endif
 		goto fail;
 	}
 	if (v->async_err > 0) {
@@ -2487,6 +2547,9 @@ static void voc_get_tx_rx_topology(struct voice_data *v,
 
 		tx_id = VSS_IVOCPROC_TOPOLOGY_ID_NONE;
 		rx_id = VSS_IVOCPROC_TOPOLOGY_ID_NONE;
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+		pr_info("NX549J: voice TX topology source=other topology=other\n");
+#endif
 	} else {
 		tx_id = voice_get_topology(CVP_VOC_TX_TOPOLOGY_CAL);
 		rx_id = voice_get_topology(CVP_VOC_RX_TOPOLOGY_CAL);
@@ -2575,6 +2638,9 @@ static int voice_send_set_device_cmd(struct voice_data *v)
 			msecs_to_jiffies(TIMEOUT_MS));
 	if (!ret) {
 		pr_err("%s: wait_event timeout\n", __func__);
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+		ret = -ETIMEDOUT;
+#endif
 		goto fail;
 	}
 	if (v->async_err > 0) {
@@ -2635,6 +2701,9 @@ static int voice_send_stop_voice_cmd(struct voice_data *v)
 				 msecs_to_jiffies(TIMEOUT_MS));
 	if (!ret) {
 		pr_err("%s: wait_event timeout\n", __func__);
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+		ret = -ETIMEDOUT;
+#endif
 		goto fail;
 	}
 	if (v->async_err > 0) {
@@ -4363,8 +4432,31 @@ static int voice_get_avcs_version_per_service(uint32_t service_id)
 		return -ENOMEM;
 
 	ret = q6core_get_service_version(service_id, ver_info, ver_size);
-	if (ret < 0)
+	if (ret < 0) {
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+		if (ret == -EOPNOTSUPP && q6core_uses_avs_2_7()) {
+			int api_ver;
+
+			api_ver = q6core_get_avcs_api_version_per_service(
+								service_id);
+			if (api_ver >= 0) {
+				ret = api_ver;
+				common.is_avcs_version_queried = true;
+			} else if (api_ver == -EOPNOTSUPP) {
+				/*
+				 * NX549J AVS 2.7 has no per-service version table;
+				 * keep calibration and use the legacy CVP path.
+				 */
+				ret = CVP_VERSION_LEGACY;
+				common.is_avcs_version_queried = true;
+				pr_info("NX549J: voice CVP compat=legacy avs=2.7 query=-EOPNOTSUPP\n");
+			} else {
+				ret = api_ver;
+			}
+		}
+#endif
 		goto done;
+	}
 
 	ret = ver_info->services[0].api_version;
 	common.is_avcs_version_queried = true;
@@ -4863,6 +4955,9 @@ static int voice_send_enable_vocproc_cmd(struct voice_data *v)
 				msecs_to_jiffies(TIMEOUT_MS));
 	if (!ret) {
 		pr_err("%s: wait_event timeout\n", __func__);
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+		ret = -ETIMEDOUT;
+#endif
 		goto fail;
 	}
 	if (v->async_err > 0) {
@@ -5099,6 +5194,9 @@ static int voice_send_attach_vocproc_cmd(struct voice_data *v)
 				 msecs_to_jiffies(TIMEOUT_MS));
 	if (!ret) {
 		pr_err("%s: wait_event timeout\n", __func__);
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+		ret = -ETIMEDOUT;
+#endif
 		goto fail;
 	}
 	if (v->async_err > 0) {
@@ -5536,6 +5634,9 @@ static int voice_send_stream_mute_cmd(struct voice_data *v, uint16_t direction,
 				 msecs_to_jiffies(TIMEOUT_MS));
 	if (!ret) {
 		pr_err("%s: Command timeout\n", __func__);
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+		ret = -ETIMEDOUT;
+#endif
 		goto fail;
 	}
 	if (v->async_err > 0) {
@@ -7006,6 +7107,9 @@ int voc_disable_device(uint32_t session_id)
 {
 	struct voice_data *v = voice_get_session(session_id);
 	int ret = 0;
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+	bool attempted = false;
+#endif
 
 	if (v == NULL) {
 		pr_err("%s: v is NULL\n", __func__);
@@ -7016,6 +7120,9 @@ int voc_disable_device(uint32_t session_id)
 
 	mutex_lock(&v->lock);
 	if (v->voc_state == VOC_RUN) {
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+		attempted = true;
+#endif
 		ret = voice_pause_voice_call(v);
 		if (ret < 0) {
 			pr_err("%s: Pause Voice Call failed for session 0x%x, err %d!\n",
@@ -7034,6 +7141,16 @@ int voc_disable_device(uint32_t session_id)
 	}
 
 done:
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+	if (attempted) {
+		if (ret < 0)
+			pr_info("NX549J: voice route session=%s action=disable result=fail err=%d\n",
+				nx549j_voice_session_name(v->session_id), ret);
+		else
+			pr_info("NX549J: voice route session=%s action=disable result=ok\n",
+				nx549j_voice_session_name(v->session_id));
+	}
+#endif
 	mutex_unlock(&v->lock);
 
 	return ret;
@@ -7052,6 +7169,9 @@ int voc_enable_device(uint32_t session_id)
 {
 	struct voice_data *v = voice_get_session(session_id);
 	int ret = 0;
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+	bool attempted = false;
+#endif
 
 	if (v == NULL) {
 		pr_err("%s: v is NULL\n", __func__);
@@ -7061,6 +7181,9 @@ int voc_enable_device(uint32_t session_id)
 	pr_debug("%s: voc state=%d\n", __func__, v->voc_state);
 	mutex_lock(&v->lock);
 	if (v->voc_state == VOC_CHANGE) {
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+		attempted = true;
+#endif
 		ret = voice_send_tty_mode_cmd(v);
 		if (ret < 0) {
 			pr_err("%s: Sending TTY mode failed, ret=%d\n",
@@ -7131,6 +7254,18 @@ int voc_enable_device(uint32_t session_id)
 	}
 
 done:
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+	if (attempted) {
+		if (ret < 0)
+			pr_info("NX549J: voice route session=%s action=enable tx=%#x rx=%#x result=fail err=%d\n",
+				nx549j_voice_session_name(v->session_id),
+				v->dev_tx.port_id, v->dev_rx.port_id, ret);
+		else
+			pr_info("NX549J: voice route session=%s action=enable tx=%#x rx=%#x result=ok\n",
+				nx549j_voice_session_name(v->session_id),
+				v->dev_tx.port_id, v->dev_rx.port_id);
+	}
+#endif
 	mutex_unlock(&v->lock);
 
 	return ret;
@@ -7221,7 +7356,10 @@ int voc_start_voice_call(uint32_t session_id)
 
 	if (v == NULL) {
 		pr_err("%s: invalid session_id 0x%x\n", __func__, session_id);
-
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+		pr_info("NX549J: voice call session=%s action=start result=fail err=%d\n",
+			nx549j_voice_session_name(session_id), -EINVAL);
+#endif
 		return -EINVAL;
 	}
 
@@ -7309,6 +7447,10 @@ int voc_start_voice_call(uint32_t session_id)
 		}
 
 		v->voc_state = VOC_RUN;
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+		pr_info("NX549J: voice call session=%s action=start result=ok\n",
+			nx549j_voice_session_name(session_id));
+#endif
 	} else {
 		pr_err("%s: Error: Start voice called in state %d\n",
 			__func__, v->voc_state);
@@ -7317,6 +7459,11 @@ int voc_start_voice_call(uint32_t session_id)
 		goto fail;
 	}
 fail:
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+	if (ret < 0)
+		pr_info("NX549J: voice call session=%s action=start result=fail err=%d\n",
+			nx549j_voice_session_name(session_id), ret);
+#endif
 	mutex_unlock(&v->lock);
 	return ret;
 }
@@ -8791,6 +8938,9 @@ uint32_t voice_get_topology(uint32_t topology_idx)
 {
 	uint32_t topology = VSS_IVOCPROC_TOPOLOGY_ID_RX_DEFAULT;
 	struct cal_block_data *cal_block = NULL;
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+	bool calibrated = false;
+#endif
 
 	/* initialize as default topology */
 	if (topology_idx == CVP_VOC_RX_TOPOLOGY_CAL) {
@@ -8823,10 +8973,19 @@ uint32_t voice_get_topology(uint32_t topology_idx)
 
 	topology = ((struct audio_cal_info_voc_top *)
 		cal_block->cal_info)->topology;
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+	calibrated = true;
+#endif
 unlock:
 	mutex_unlock(&common.cal_data[topology_idx]->lock);
 done:
 	pr_debug("%s: Using topology %d\n", __func__, topology);
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+	if (topology_idx == CVP_VOC_TX_TOPOLOGY_CAL)
+		pr_info("NX549J: voice TX topology source=%s topology=%s\n",
+			calibrated ? "calibrated" : "default",
+			nx549j_voice_tx_topology_kind(topology));
+#endif
 
 	return topology;
 }
