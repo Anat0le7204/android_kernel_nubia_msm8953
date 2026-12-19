@@ -3278,23 +3278,31 @@ static int msm_anlg_cdc_codec_enable_spk_ext_pa(struct snd_soc_dapm_widget *w,
 	struct snd_soc_codec *codec = snd_soc_dapm_to_codec(w->dapm);
 	struct sdm660_cdc_priv *sdm660_cdc =
 					snd_soc_codec_get_drvdata(codec);
+	bool enable = event == SND_SOC_DAPM_POST_PMU;
+	int ret;
 
 	dev_dbg(codec->dev, "%s: %s event = %d\n", __func__, w->name, event);
-	switch (event) {
-	case SND_SOC_DAPM_POST_PMU:
-		dev_dbg(codec->dev,
-			"%s: enable external speaker PA\n", __func__);
-		if (sdm660_cdc->codec_spk_ext_pa_cb)
-			sdm660_cdc->codec_spk_ext_pa_cb(codec, 1);
-		break;
-	case SND_SOC_DAPM_PRE_PMD:
-		dev_dbg(codec->dev,
-			"%s: enable external speaker PA\n", __func__);
-		if (sdm660_cdc->codec_spk_ext_pa_cb)
-			sdm660_cdc->codec_spk_ext_pa_cb(codec, 0);
-		break;
+	if (!sdm660_cdc->codec_spk_ext_pa_cb ||
+	    (!enable && event != SND_SOC_DAPM_PRE_PMD))
+		return 0;
+
+	/* LINEOUT PA unmutes RX3 before the external AW8736 changes mode.
+	 * Keep RX3 quiet across the GPIO sequence and during power-down.
+	 */
+	if (IS_ENABLED(CONFIG_SND_SOC_NX549J_AW8736)) {
+		msm_anlg_cdc_dig_notifier_call(codec, DIG_CDC_EVENT_RX3_MUTE_ON);
+		usleep_range(CODEC_DELAY_1_MS, CODEC_DELAY_1_1_MS);
 	}
-	return 0;
+	ret = sdm660_cdc->codec_spk_ext_pa_cb(codec, enable);
+	if (!IS_ENABLED(CONFIG_SND_SOC_NX549J_AW8736))
+		return 0;
+	if (enable && !ret) {
+		usleep_range(CODEC_DELAY_1_MS, CODEC_DELAY_1_1_MS);
+		msm_anlg_cdc_dig_notifier_call(codec, DIG_CDC_EVENT_RX3_MUTE_OFF);
+	}
+	dev_info_ratelimited(codec->dev, "NX549J: AW8736 switch=%d rc=%d\n",
+			     enable, ret);
+	return ret;
 }
 
 static int msm_anlg_cdc_codec_enable_ear_pa(struct snd_soc_dapm_widget *w,
