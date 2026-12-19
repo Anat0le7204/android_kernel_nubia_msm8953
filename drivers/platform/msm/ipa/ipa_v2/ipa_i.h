@@ -959,6 +959,7 @@ struct ipa_uc_ctx {
 	bool uc_inited;
 	bool uc_loaded;
 	bool uc_failed;
+	bool q6_shutdown_no_error;
 	struct mutex uc_lock;
 	struct completion uc_completion;
 	struct IpaHwSharedMemCommonMapping_t *uc_sram_mmio;
@@ -1287,6 +1288,7 @@ struct ipa_plat_drv_res {
 	u32 ipa_rx_polling_sleep_msec;
 	u32 ipa_polling_iteration;
 	bool ipa_uc_monitor_holb;
+	bool q6_shutdown_no_error_quirk;
 };
 
 struct ipa_mem_partition {

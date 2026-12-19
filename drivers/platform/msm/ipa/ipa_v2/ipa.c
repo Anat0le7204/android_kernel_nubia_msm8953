@@ -2197,6 +2197,11 @@ int ipa_q6_post_shutdown_cleanup(void)
 	int client_idx;
 	int res;
 
+	/* The event IRQ is deferred and can run between two reset commands. */
+	WRITE_ONCE(ipa_ctx->uc_ctx.q6_shutdown_no_error,
+		   ipa_res.q6_shutdown_no_error_quirk &&
+		   ipa_ctx->ipa_hw_type == IPA_HW_v2_6L);
+
 	/*
 	 * Do not delay Q6 pipes here. This may result in IPA reading a
 	 * DMA_TASK with lock bit set and then Q6 pipe delay is set. In this
@@ -2212,7 +2217,7 @@ int ipa_q6_post_shutdown_cleanup(void)
 
 	if (!ipa_ctx->uc_ctx.uc_loaded) {
 		IPAERR("uC is not loaded, won't reset Q6 pipes\n");
-		return 0;
+		goto out;
 	}
 
 	for (client_idx = 0; client_idx < IPA_CLIENT_MAX; client_idx++)
@@ -2224,6 +2229,8 @@ int ipa_q6_post_shutdown_cleanup(void)
 			if (res)
 				BUG();
 		}
+out:
+	WRITE_ONCE(ipa_ctx->uc_ctx.q6_shutdown_no_error, false);
 	return 0;
 }
 
@@ -4593,6 +4600,9 @@ static int get_ipa_dts_configuration(struct platform_device *pdev,
 	ipa_drv_res->skip_uc_pipe_reset =
 		of_property_read_bool(pdev->dev.of_node,
 		"qcom,skip-uc-pipe-reset");
+	ipa_drv_res->q6_shutdown_no_error_quirk =
+		of_property_read_bool(pdev->dev.of_node,
+				      "nubia,ipa-q6-shutdown-no-error");
 	IPADBG(": skip uC pipe reset = %s\n",
 		ipa_drv_res->skip_uc_pipe_reset
 		? "True" : "False");

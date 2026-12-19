@@ -39,3 +39,8 @@
 #include "nx549/msm8953-nx549-regulator-pm.dtsi"
 #include "nx549/msm8953-nx549-sensors.dtsi"
 #include "nx549/msm8953-nx549-audio.dtsi"
+
+&ipa_hw {
+	/* The stock modem can report ERROR_NONE while Q6 is being reset. */
+	nubia,ipa-q6-shutdown-no-error;
+};

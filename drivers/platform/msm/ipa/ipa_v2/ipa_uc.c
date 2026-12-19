@@ -355,8 +355,22 @@ static void ipa_uc_event_handler(enum ipa_irq_type interrupt,
 	if (ipa_ctx->uc_ctx.uc_sram_mmio->eventOp ==
 	    IPA_HW_2_CPU_EVENT_ERROR) {
 		evt.raw32b = ipa_ctx->uc_ctx.uc_sram_mmio->eventParams;
-		IPAERR("uC Error, evt errorType = %s\n",
-			ipa_hw_error_str(evt.params.errorType));
+		/*
+		 * Only the low byte carries an error code. The remaining
+		 * bits are reserved. A deferred NONE event cannot complete
+		 * a reset command, even when its response is still pending.
+		 */
+		if (READ_ONCE(ipa_ctx->uc_ctx.q6_shutdown_no_error) &&
+		    evt.params.errorType == IPA_HW_ERROR_NONE) {
+			pr_warn_ratelimited("NX549J: IPA NONE during Q6 shutdown, event=%#x pending=%#x\n",
+					    evt.raw32b,
+					    READ_ONCE(ipa_ctx->uc_ctx.pending_cmd));
+			IPA_ACTIVE_CLIENTS_DEC_SIMPLE();
+			return;
+		}
+		IPAERR("uC Error, evt errorType = %s event=%#x pending=%#x\n",
+		       ipa_hw_error_str(evt.params.errorType), evt.raw32b,
+		       READ_ONCE(ipa_ctx->uc_ctx.pending_cmd));
 		ipa_ctx->uc_ctx.uc_failed = true;
 		ipa_ctx->uc_ctx.uc_error_type = evt.params.errorType;
 		if (evt.params.errorType == IPA_HW_ZIP_ENGINE_ERROR) {
