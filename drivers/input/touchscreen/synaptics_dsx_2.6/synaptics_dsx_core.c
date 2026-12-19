@@ -38,6 +38,7 @@
 #include <linux/interrupt.h>
 #include <linux/delay.h>
 #include <linux/input.h>
+#include <linux/of.h>
 #include <linux/gpio.h>
 #include <linux/platform_device.h>
 #include <linux/regulator/consumer.h>
@@ -3260,7 +3261,11 @@ static int synaptics_rmi4_set_input_dev(struct synaptics_rmi4_data *rmi4_data)
 		goto err_query_device;
 	}
 
-	rmi4_data->input_dev->name = PLATFORM_DRIVER_NAME;
+	/* An input name can select a board keylayout without renaming the bus. */
+	if (!rmi4_data->pdev->dev.parent ||
+	    of_property_read_string(rmi4_data->pdev->dev.parent->of_node,
+				    "input-name", &rmi4_data->input_dev->name))
+		rmi4_data->input_dev->name = PLATFORM_DRIVER_NAME;
 	rmi4_data->input_dev->phys = INPUT_PHYS_NAME;
 	rmi4_data->input_dev->id.product = SYNAPTICS_DSX_DRIVER_PRODUCT;
 	rmi4_data->input_dev->id.version = SYNAPTICS_DSX_DRIVER_VERSION;

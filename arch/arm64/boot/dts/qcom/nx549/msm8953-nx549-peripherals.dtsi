@@ -55,7 +55,12 @@
 		synaptics,reset-on-state = <0>;
 		synaptics,reset-active-ms = <20>;
 		synaptics,reset-delay-ms = <20>;
-		synaptics,cap-button-codes = <158 139 172>;
+		/*
+		 * The NX549J JDI sensor reports right, centre, left. Use
+		 * the vendor keylayout where 139 is APP_SWITCH with haptics.
+		 */
+		input-name = "nubia_synaptics_dsx";
+		synaptics,cap-button-codes = <158 172 139>;
 		pinctrl-names = "synaptics_pin_active",
 				"synaptics_pin_suspend";
 		pinctrl-0 = <&synaptics_int_active
