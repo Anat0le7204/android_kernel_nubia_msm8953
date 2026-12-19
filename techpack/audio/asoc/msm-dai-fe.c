@@ -87,6 +87,35 @@ static const struct snd_soc_component_driver msm_fe_dai_component = {
 	.name		= "msm-dai-fe",
 };
 
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+#define MSM_FE_NX549_LEGACY_VOICE_DAI(dai_name, dl_aif, ul_aif) \
+	{ \
+		.playback = { \
+			.stream_name = dai_name " Playback", \
+			.aif_name = dl_aif, \
+			.rates = SNDRV_PCM_RATE_8000_48000, \
+			.formats = SNDRV_PCM_FMTBIT_S16_LE, \
+			.channels_min = 1, \
+			.channels_max = 2, \
+			.rate_min = 8000, \
+			.rate_max = 48000, \
+		}, \
+		.capture = { \
+			.stream_name = dai_name " Capture", \
+			.aif_name = ul_aif, \
+			.rates = SNDRV_PCM_RATE_8000_48000, \
+			.formats = SNDRV_PCM_FMTBIT_S16_LE, \
+			.channels_min = 1, \
+			.channels_max = 2, \
+			.rate_min = 8000, \
+			.rate_max = 48000, \
+		}, \
+		.ops = &msm_fe_dai_ops, \
+		.name = dai_name, \
+		.probe = fe_dai_probe, \
+	}
+#endif
+
 static struct snd_soc_dai_driver msm_fe_dais[] = {
 	{
 		.playback = {
@@ -2432,6 +2461,12 @@ static struct snd_soc_dai_driver msm_fe_dais[] = {
 		.name = "MultiMedia16",
 		.probe = fe_dai_probe,
 	},
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+	MSM_FE_NX549_LEGACY_VOICE_DAI("CS-VOICE", "CS-VOICE_DL1", "CS-VOICE_UL1"),
+	MSM_FE_NX549_LEGACY_VOICE_DAI("Voice2", "VOICE2_DL", "VOICE2_UL"),
+	MSM_FE_NX549_LEGACY_VOICE_DAI("VoLTE", "VoLTE_DL", "VoLTE_UL"),
+	MSM_FE_NX549_LEGACY_VOICE_DAI("VoWLAN", "VoWLAN_DL", "VoWLAN_UL"),
+#endif
 	{
 		.playback = {
 			.stream_name = "VoiceMMode1 Playback",
@@ -2777,6 +2812,10 @@ static struct snd_soc_dai_driver msm_fe_dais[] = {
 	},
 #endif
 };
+
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+#undef MSM_FE_NX549_LEGACY_VOICE_DAI
+#endif
 
 static int msm_fe_dai_dev_probe(struct platform_device *pdev)
 {

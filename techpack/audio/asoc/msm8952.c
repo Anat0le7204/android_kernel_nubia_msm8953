@@ -50,6 +50,31 @@ enum {
 	MSM_FRONTEND_DAI_VOWLAN,
 };
 
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+/*
+ * NX549J keeps the 3.18 legacy voice PCM links with dedicated frontend
+ * DAIs and routing IDs instead of aliasing VoiceMMode1 and the legacy
+ * dummy IDs 39..42 used by the other machine drivers.
+ */
+#define MSM8952_CS_VOICE_CPU_DAI	"CS-VOICE"
+#define MSM8952_CS_VOICE_FE_ID		MSM_FRONTEND_DAI_NX549_CS_VOICE
+#define MSM8952_VOICE2_CPU_DAI		"Voice2"
+#define MSM8952_VOICE2_FE_ID		MSM_FRONTEND_DAI_NX549_VOICE2
+#define MSM8952_VOLTE_CPU_DAI		"VoLTE"
+#define MSM8952_VOLTE_FE_ID		MSM_FRONTEND_DAI_NX549_VOLTE
+#define MSM8952_VOWLAN_CPU_DAI		"VoWLAN"
+#define MSM8952_VOWLAN_FE_ID		MSM_FRONTEND_DAI_NX549_VOWLAN
+#else
+#define MSM8952_CS_VOICE_CPU_DAI	"VoiceMMode1"
+#define MSM8952_CS_VOICE_FE_ID		MSM_FRONTEND_DAI_CS_VOICE
+#define MSM8952_VOICE2_CPU_DAI		"VoiceMMode1"
+#define MSM8952_VOICE2_FE_ID		MSM_FRONTEND_DAI_VOICE2
+#define MSM8952_VOLTE_CPU_DAI		"VoiceMMode1"
+#define MSM8952_VOLTE_FE_ID		MSM_FRONTEND_DAI_VOLTE
+#define MSM8952_VOWLAN_CPU_DAI		"VoiceMMode1"
+#define MSM8952_VOWLAN_FE_ID		MSM_FRONTEND_DAI_VOWLAN
+#endif
+
 static int msm8952_auxpcm_rate = 8000;
 static int msm_btsco_rate = BTSCO_RATE_8KHZ;
 static int msm_btsco_ch = 1;
@@ -1844,7 +1869,7 @@ static struct snd_soc_dai_link msm8952_dai[] = {
 	{/* hw:x,2 */
 		.name = "Circuit-Switch Voice",
 		.stream_name = "CS-Voice",
-		.cpu_dai_name   = "VoiceMMode1",
+		.cpu_dai_name   = MSM8952_CS_VOICE_CPU_DAI,
 		.platform_name  = "msm-pcm-voice",
 		.dynamic = 1,
 		.dpcm_playback = 1,
@@ -1855,7 +1880,7 @@ static struct snd_soc_dai_link msm8952_dai[] = {
 		.ignore_suspend = 1,
 		/* this dainlink has playback support */
 		.ignore_pmdown_time = 1,
-		.id = MSM_FRONTEND_DAI_CS_VOICE,
+		.id = MSM8952_CS_VOICE_FE_ID,
 		.codec_dai_name = "snd-soc-dummy-dai",
 		.codec_name = "snd-soc-dummy",
 	},
@@ -2019,7 +2044,7 @@ static struct snd_soc_dai_link msm8952_dai[] = {
 	{/* hw:x,13 */
 		.name = "Voice2",
 		.stream_name = "Voice2",
-		.cpu_dai_name   = "VoiceMMode1",
+		.cpu_dai_name   = MSM8952_VOICE2_CPU_DAI,
 		.platform_name  = "msm-pcm-voice",
 		.dynamic = 1,
 		.dpcm_playback = 1,
@@ -2032,7 +2057,7 @@ static struct snd_soc_dai_link msm8952_dai[] = {
 		.ignore_pmdown_time = 1,
 		.codec_dai_name = "snd-soc-dummy-dai",
 		.codec_name = "snd-soc-dummy",
-		.id = MSM_FRONTEND_DAI_VOICE2,
+		.id = MSM8952_VOICE2_FE_ID,
 	},
 	{/* hw:x,14 */
 		.name = "MSM8x16 Media9",
@@ -2054,7 +2079,7 @@ static struct snd_soc_dai_link msm8952_dai[] = {
 	{ /* hw:x,15 */
 		.name = "VoLTE",
 		.stream_name = "VoLTE",
-		.cpu_dai_name   = "VoiceMMode1",
+		.cpu_dai_name   = MSM8952_VOLTE_CPU_DAI,
 		.platform_name  = "msm-pcm-voice",
 		.dynamic = 1,
 		.dpcm_playback = 1,
@@ -2067,12 +2092,12 @@ static struct snd_soc_dai_link msm8952_dai[] = {
 		.ignore_pmdown_time = 1,
 		.codec_dai_name = "snd-soc-dummy-dai",
 		.codec_name = "snd-soc-dummy",
-		.id = MSM_FRONTEND_DAI_VOLTE,
+		.id = MSM8952_VOLTE_FE_ID,
 	},
 	{ /* hw:x,16 */
 		.name = "VoWLAN",
 		.stream_name = "VoWLAN",
-		.cpu_dai_name   = "VoiceMMode1",
+		.cpu_dai_name   = MSM8952_VOWLAN_CPU_DAI,
 		.platform_name  = "msm-pcm-voice",
 		.dynamic = 1,
 		.dpcm_playback = 1,
@@ -2084,7 +2109,7 @@ static struct snd_soc_dai_link msm8952_dai[] = {
 		.ignore_pmdown_time = 1,
 		.codec_dai_name = "snd-soc-dummy-dai",
 		.codec_name = "snd-soc-dummy",
-		.id = MSM_FRONTEND_DAI_VOWLAN,
+		.id = MSM8952_VOWLAN_FE_ID,
 	},
 	{/* hw:x,17 */
 		.name = "INT_HFP_BT Hostless",
