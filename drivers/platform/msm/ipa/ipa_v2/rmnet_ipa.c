@@ -2419,9 +2419,13 @@ static int ssr_notifier_cb(struct notifier_block *this,
 			return NOTIFY_DONE;
 		}
 		if (code == SUBSYS_AFTER_SHUTDOWN) {
+			const struct notif_data *notif = data;
+
 			pr_info("IPA received MPSS AFTER_SHUTDOWN\n");
 			if (atomic_read(&is_ssr))
-				ipa_q6_post_shutdown_cleanup();
+				ipa_q6_post_shutdown_cleanup(notif &&
+					notif->last_put &&
+					notif->crashed == CRASH_STATUS_NO_CRASH);
 			pr_info("IPA AFTER_SHUTDOWN handling is complete\n");
 			return NOTIFY_DONE;
 		}

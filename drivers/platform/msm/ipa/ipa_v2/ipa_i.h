@@ -1912,7 +1912,7 @@ int ipa_tag_process(struct ipa_desc *desc, int num_descs,
 		    unsigned long timeout);
 
 int ipa_q6_pre_shutdown_cleanup(void);
-int ipa_q6_post_shutdown_cleanup(void);
+int ipa_q6_post_shutdown_cleanup(bool last_put);
 int ipa_init_q6_smem(void);
 int ipa_q6_monitor_holb_mitigation(bool enable);
 

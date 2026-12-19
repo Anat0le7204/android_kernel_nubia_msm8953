@@ -131,6 +131,7 @@ struct subsys_desc {
  * @enable_mini_ramdumps: enable flag for minimized critical-memory-only
  * ramdumps
  * @no_auth: set if subsystem does not use PIL to bring it out of reset
+ * @last_put: shutdown caused by releasing the last subsystem reference
  * @pdev: subsystem platform device pointer
  */
 struct notif_data {
@@ -138,6 +139,7 @@ struct notif_data {
 	int enable_ramdump;
 	int enable_mini_ramdumps;
 	bool no_auth;
+	bool last_put;
 	struct platform_device *pdev;
 };
 

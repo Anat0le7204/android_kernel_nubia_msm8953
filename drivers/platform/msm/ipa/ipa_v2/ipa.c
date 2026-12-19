@@ -2186,13 +2186,14 @@ int ipa_q6_pre_shutdown_cleanup(void)
 * ipa_q6_post_shutdown_cleanup() - A cleanup for the Q6 pipes
 *                    in IPA HW after modem shutdown. This is performed
 *                    in case of SSR.
+* @last_put: MPSS stopped normally on last close, outside the SSR worker.
 *
 * Return codes:
 * 0: success
 * This is a mandatory procedure, in case one of the steps fails, the
 * AP needs to restart.
 */
-int ipa_q6_post_shutdown_cleanup(void)
+int ipa_q6_post_shutdown_cleanup(bool last_put)
 {
 	int client_idx;
 	int res;
@@ -2213,6 +2214,17 @@ int ipa_q6_post_shutdown_cleanup(void)
 	if (ipa_q6_avoid_holb(true)) {
 		IPAERR("Failed to set HOLB on Q6 ZIP pipes\n");
 		BUG();
+	}
+
+	/*
+	 * On NX549J the uC stops answering RESET_PIPE after the last
+	 * modem client closes, before system_state changes to RESTART.
+	 * Keep the HOLB setup above and always reset the pipes for SSR.
+	 */
+	if (last_put && ipa_ctx->skip_uc_pipe_reset &&
+	    ipa_ctx->ipa_hw_type == IPA_HW_v2_6L) {
+		pr_info("IPA: skipping Q6 pipe resets on last modem close\n");
+		goto out;
 	}
 
 	if (!ipa_ctx->uc_ctx.uc_loaded) {

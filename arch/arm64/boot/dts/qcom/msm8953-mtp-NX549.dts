@@ -43,4 +43,6 @@
 &ipa_hw {
 	/* The stock modem can report ERROR_NONE while Q6 is being reset. */
 	nubia,ipa-q6-shutdown-no-error;
+	/* No RESET_PIPE response on orderly MPSS shutdown with the stock FW. */
+	qcom,skip-uc-pipe-reset;
 };

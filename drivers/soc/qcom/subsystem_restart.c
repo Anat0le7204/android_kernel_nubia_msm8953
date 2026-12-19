@@ -605,7 +605,7 @@ static int for_each_subsys_device(struct subsys_device **list,
 
 static void notify_each_subsys_device(struct subsys_device **list,
 		unsigned int count,
-		enum subsys_notif_type notif, void *data)
+		enum subsys_notif_type notif, const struct subsys_device *last_put)
 {
 	struct subsys_device *subsys;
 
@@ -641,6 +641,7 @@ static void notify_each_subsys_device(struct subsys_device **list,
 		notif_data.enable_ramdump = is_ramdump_enabled(dev);
 		notif_data.enable_mini_ramdumps = enable_mini_ramdumps;
 		notif_data.no_auth = dev->desc->no_auth;
+		notif_data.last_put = dev == last_put;
 		notif_data.pdev = pdev;
 
 		trace_pil_notif("before_send_notif", notif, dev->desc->fw_name);
@@ -856,7 +857,7 @@ static void subsys_stop(struct subsys_device *subsys)
 {
 	const char *name = subsys->desc->name;
 
-	notify_each_subsys_device(&subsys, 1, SUBSYS_BEFORE_SHUTDOWN, NULL);
+	notify_each_subsys_device(&subsys, 1, SUBSYS_BEFORE_SHUTDOWN, subsys);
 	if (!of_property_read_bool(subsys->desc->dev->of_node,
 					"qcom,pil-force-shutdown")) {
 		subsys_set_state(subsys, SUBSYS_OFFLINING);
@@ -872,7 +873,7 @@ static void subsys_stop(struct subsys_device *subsys)
 	subsys->desc->shutdown(subsys->desc, false);
 	subsys_set_state(subsys, SUBSYS_OFFLINE);
 	disable_all_irqs(subsys);
-	notify_each_subsys_device(&subsys, 1, SUBSYS_AFTER_SHUTDOWN, NULL);
+	notify_each_subsys_device(&subsys, 1, SUBSYS_AFTER_SHUTDOWN, subsys);
 }
 
 int subsystem_set_fwname(const char *name, const char *fw_name)
