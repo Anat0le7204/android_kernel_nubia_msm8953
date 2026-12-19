@@ -3185,7 +3185,11 @@ static int __q6asm_open_write(struct audio_client *ac, uint32_t format,
 	rc = q6asm_get_asm_topology_apptype(&cal_info);
 	open.postprocopo_id = cal_info.topology_id;
 
-	if (ac->perf_mode != LEGACY_PCM_MODE)
+	/* The NX549J 3.18 stack also uses ACDB for low-latency PCM. */
+	if (ac->perf_mode != LEGACY_PCM_MODE &&
+	    !(IS_ENABLED(CONFIG_SND_SOC_NX549J_AW8736) &&
+	      format == FORMAT_LINEAR_PCM &&
+	      ac->perf_mode == LOW_LATENCY_PCM_MODE))
 		open.postprocopo_id = ASM_STREAM_POSTPROCOPO_ID_NONE;
 
 	pr_debug("%s: perf_mode %d asm_topology 0x%x bps %d\n", __func__,
@@ -3202,6 +3206,10 @@ static int __q6asm_open_write(struct audio_client *ac, uint32_t format,
 	switch (format) {
 	case FORMAT_LINEAR_PCM:
 		open.dec_fmt_id = q6asm_get_pcm_format_id(pcm_format_block_ver);
+		if (IS_ENABLED(CONFIG_SND_SOC_NX549J_AW8736))
+			pr_info_once("NX549J: ASM playback fmt=%#x topology=%#x mode=%d bits=%u\n",
+				     open.dec_fmt_id, open.postprocopo_id,
+				     ac->perf_mode, bits_per_sample);
 		break;
 	case FORMAT_MPEG4_AAC:
 		open.dec_fmt_id = ASM_MEDIA_FMT_AAC_V2;

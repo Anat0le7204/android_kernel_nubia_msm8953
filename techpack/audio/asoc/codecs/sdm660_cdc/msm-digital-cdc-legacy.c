@@ -870,14 +870,24 @@ static int msm_dig_cdc_codec_enable_dmic(struct snd_soc_dapm_widget *w,
 	case SND_SOC_DAPM_PRE_PMU:
 		(*dmic_clk_cnt)++;
 		if (*dmic_clk_cnt == 1) {
+			/* Both NX549J microphones share DMIC0 clock and data. */
 			snd_soc_update_bits(codec, dmic_clk_reg,
-					0x0E, 0x04);
+				0x0E, IS_ENABLED(CONFIG_SND_SOC_NX549J_AW8736) ?
+				0x02 : 0x04);
 			snd_soc_update_bits(codec, dmic_clk_reg,
 					dmic_clk_en, dmic_clk_en);
 		}
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+		snd_soc_update_bits(codec, MSM89XX_CDC_CORE_TX1_DMIC_CTL,
+				    0x07, 0x01);
+		snd_soc_update_bits(codec, MSM89XX_CDC_CORE_TX2_DMIC_CTL,
+				    0x07, 0x01);
+		dev_info_once(codec->dev, "NX549J: digital mic path enabled\n");
+#else
 		snd_soc_update_bits(codec,
 			MSM89XX_CDC_CORE_TX1_DMIC_CTL + (dmic - 1) * 0x20,
 			0x07, 0x02);
+#endif
 		break;
 	case SND_SOC_DAPM_POST_PMD:
 		(*dmic_clk_cnt)--;

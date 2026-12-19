@@ -11,6 +11,7 @@
  */
 
 #include <linux/kernel.h>
+#include <linux/completion.h>
 #include <linux/module.h>
 #include <linux/string.h>
 #include <linux/types.h>
@@ -76,6 +77,56 @@ struct q6core_str {
 };
 
 static struct q6core_str q6core_lcl;
+
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+/* The NX549J 3.18 APR interface predates the per-service version query. */
+#define AVCS_GET_VERSIONS	0x00012905
+#define AVCS_GET_VERSIONS_RSP	0x00012906
+#define AVCS_Q6_ID_2_7		0x00040001
+#define AVCS_Q6_ID_2_8		0x00040002
+
+static DECLARE_COMPLETION(legacy_avs_done);
+static u32 legacy_avs_reply;
+static u32 legacy_avs_id;
+
+bool q6core_uses_avs_2_7(void)
+{
+	return READ_ONCE(legacy_avs_id) == AVCS_Q6_ID_2_7;
+}
+EXPORT_SYMBOL(q6core_uses_avs_2_7);
+
+/* Called once with ver_lock held, after GET_FWK_VERSION is rejected. */
+static void q6core_query_legacy_avs(void)
+{
+	struct {
+		struct apr_hdr hdr;
+		u32 id;
+	} cmd = { .id = 0 };
+	int ret;
+
+	cmd.hdr.hdr_field = APR_HDR_FIELD(APR_MSG_TYPE_SEQ_CMD,
+					  APR_HDR_LEN(APR_HDR_SIZE), APR_PKT_VER);
+	cmd.hdr.pkt_size = sizeof(cmd);
+	cmd.hdr.opcode = AVCS_GET_VERSIONS;
+	legacy_avs_reply = 0;
+	reinit_completion(&legacy_avs_done);
+	ret = apr_send_pkt(q6core_lcl.core_handle_q, (u32 *)&cmd);
+	if (ret < 0 || !wait_for_completion_timeout(&legacy_avs_done,
+						     msecs_to_jiffies(TIMEOUT_MS))) {
+		pr_warn("NX549J: no legacy AVS reply (%d)\n", ret);
+		return;
+	}
+	if (legacy_avs_reply != AVCS_Q6_ID_2_7 &&
+	    legacy_avs_reply != AVCS_Q6_ID_2_8) {
+		pr_warn("NX549J: unrecognized legacy AVS id %#x\n",
+			legacy_avs_reply);
+		return;
+	}
+	WRITE_ONCE(legacy_avs_id, legacy_avs_reply);
+	pr_info("NX549J: legacy AVS id %#x, PCM v%d\n", legacy_avs_reply,
+		q6core_uses_avs_2_7() ? 3 : 4);
+}
+#endif
 
 struct generic_get_data_ {
 	int valid;
@@ -292,6 +343,12 @@ static int32_t aprv2_core_fn_q(struct apr_client_data *data, void *priv)
 			q6core_lcl.bus_bw_resp_received = 1;
 			wake_up(&q6core_lcl.bus_bw_req_wait);
 			break;
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+		case AVCS_GET_VERSIONS:
+			if (payload1[1])
+				complete(&legacy_avs_done);
+			break;
+#endif
 		case AVCS_CMD_GET_FWK_VERSION:
 			pr_debug("%s: Cmd = AVCS_CMD_GET_FWK_VERSION status[%s]\n",
 				__func__, adsp_err_get_err_str(payload1[1]));
@@ -365,6 +422,15 @@ static int32_t aprv2_core_fn_q(struct apr_client_data *data, void *priv)
 		q6core_lcl.cmd_resp_received_flag = FLAG_CMDRSP_LICENSE_RESULT;
 		wake_up(&q6core_lcl.cmd_req_wait);
 		break;
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+	case AVCS_GET_VERSIONS_RSP:
+		/* The original driver reads the Q6 version from word 3. */
+		payload1 = data->payload;
+		if (payload1 && data->payload_size >= 4 * sizeof(u32))
+			legacy_avs_reply = payload1[3];
+		complete(&legacy_avs_done);
+		break;
+#endif
 	case AVCS_CMDRSP_GET_FWK_VERSION:
 		pr_debug("%s: Received AVCS_CMDRSP_GET_FWK_VERSION\n",
 			 __func__);
@@ -472,6 +538,13 @@ static int q6core_send_get_avcs_fwk_ver_cmd(void)
 		goto done;
 	}
 
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+	if (q6core_lcl.q6core_avcs_ver_info.status == VER_QUERY_UNSUPPORTED) {
+		q6core_query_legacy_avs();
+		/* No per-service table exists, even with a valid legacy ID. */
+		return -EOPNOTSUPP;
+	}
+#endif
 	if (q6core_lcl.adsp_status < 0) {
 		/*
 		 * adsp_err_get_err_str expects a positive value but we store
@@ -653,7 +726,9 @@ int q6core_get_avcs_api_version_per_service(uint32_t service_id)
 
         ret = q6core_get_avcs_fwk_version();
         if (ret < 0) {
-                pr_err("%s: failure in getting AVCS version\n", __func__);
+                if (ret != -EOPNOTSUPP ||
+                    !IS_ENABLED(CONFIG_SND_SOC_NX549J_AW8736))
+                        pr_err("%s: failure in getting AVCS version\n", __func__);
                 return ret;
         }
 

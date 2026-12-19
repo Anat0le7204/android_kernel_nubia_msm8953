@@ -1030,6 +1030,12 @@ static int msm_compr_send_media_format_block(struct snd_compr_stream *cstream,
 					sample_word_size,
 					ASM_LITTLE_ENDIAN,
 					DEFAULT_QF);
+		} else if (q6core_uses_avs_2_7()) {
+			ret = q6asm_media_format_block_pcm_format_support_v3(
+					prtd->audio_client, prtd->sample_rate,
+					prtd->num_channels, bit_width, stream_id,
+					use_default_chmap, chmap,
+					sample_word_size);
 		} else {
 			ret = q6asm_media_format_block_pcm_format_support_v4(
 					prtd->audio_client,
@@ -1364,6 +1370,11 @@ static int msm_compr_configure_dsp_for_playback
 				prtd->codec, bits_per_sample,
 				ac->stream_id,
 				prtd->gapless_state.use_dsp_gapless_mode);
+		else if (q6core_uses_avs_2_7() && prtd->codec == FORMAT_LINEAR_PCM)
+			ret = q6asm_stream_open_write_v3(ac,
+				prtd->codec, bits_per_sample,
+				ac->stream_id,
+				prtd->gapless_state.use_dsp_gapless_mode);
 		else
 			ret = q6asm_stream_open_write_v4(ac,
 				prtd->codec, bits_per_sample,
@@ -1460,6 +1471,7 @@ static int msm_compr_configure_dsp_for_capture(struct snd_compr_stream *cstream)
 	int dir = OUT, ret = 0;
 	struct audio_client *ac = prtd->audio_client;
 	uint32_t stream_index;
+	bool use_pcm_v3 = false;
 
 	switch (prtd->codec_param.codec.format) {
 	case SNDRV_PCM_FORMAT_S24_LE:
@@ -1484,9 +1496,22 @@ static int msm_compr_configure_dsp_for_capture(struct snd_compr_stream *cstream)
 	pr_debug("%s: stream_id %d bits_per_sample %d\n",
 			__func__, ac->stream_id, bits_per_sample);
 
+	/* Capture can be the first stream. Resolve the version before open
+	 * and keep it for the matching encoder configuration.
+	 */
+	if (IS_ENABLED(CONFIG_SND_SOC_NX549J_AW8736) &&
+	    !(prtd->codec_param.codec.flags & COMPRESSED_TIMESTAMP_FLAG)) {
+		ret = q6core_get_avcs_api_version_per_service(
+					APRV2_IDS_SERVICE_ID_ADSP_ASM_V);
+		use_pcm_v3 = (ret == -EOPNOTSUPP && q6core_uses_avs_2_7());
+	}
+
 	if (prtd->codec_param.codec.flags & COMPRESSED_TIMESTAMP_FLAG) {
 		ret = q6asm_open_read_v4(prtd->audio_client, FORMAT_LINEAR_PCM,
 			bits_per_sample, true);
+	} else if (use_pcm_v3) {
+		ret = q6asm_open_read_v3(prtd->audio_client, FORMAT_LINEAR_PCM,
+			bits_per_sample);
 	} else {
 		ret = q6asm_open_read_v4(prtd->audio_client, FORMAT_LINEAR_PCM,
 			bits_per_sample, false);
@@ -1549,6 +1574,11 @@ static int msm_compr_configure_dsp_for_capture(struct snd_compr_stream *cstream)
 	pr_debug("%s: sample_rate = %d channels = %d bps = %d sample_word_size = %d\n",
 			__func__, prtd->sample_rate, prtd->num_channels,
 					 bits_per_sample, sample_word_size);
+	if (use_pcm_v3)
+		return q6asm_enc_cfg_blk_pcm_format_support_v3(
+				prtd->audio_client, prtd->sample_rate,
+				prtd->num_channels, bits_per_sample,
+				sample_word_size);
 	ret = q6asm_enc_cfg_blk_pcm_format_support_v4(prtd->audio_client,
 					prtd->sample_rate, prtd->num_channels,
 					bits_per_sample, sample_word_size,
@@ -2601,7 +2631,12 @@ static int msm_compr_trigger(struct snd_compr_stream *cstream, int cmd)
 
 		pr_debug("%s: open_write stream_id %d bits_per_sample %d",
 				__func__, stream_id, bits_per_sample);
-		rc = q6asm_stream_open_write_v4(prtd->audio_client,
+		if (q6core_uses_avs_2_7() && prtd->codec == FORMAT_LINEAR_PCM)
+			rc = q6asm_stream_open_write_v3(prtd->audio_client,
+				prtd->codec, bits_per_sample, stream_id,
+				prtd->gapless_state.use_dsp_gapless_mode);
+		else
+			rc = q6asm_stream_open_write_v4(prtd->audio_client,
 				prtd->codec, bits_per_sample,
 				stream_id,
 				prtd->gapless_state.use_dsp_gapless_mode);

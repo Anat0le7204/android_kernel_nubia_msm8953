@@ -96,7 +96,11 @@ static struct wcd_mbhc_config mbhc_cfg = {
 	.swap_gnd_mic = NULL,
 	.hs_ext_micbias = false,
 	.key_code[0] = KEY_MEDIA,
-#if (defined CONFIG_MACH_XIAOMI_MIDO) || (defined CONFIG_MACH_XIAOMI_TISSOT)
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+	.key_code[1] = KEY_VOLUMEUP,
+	.key_code[2] = KEY_VOLUMEDOWN,
+	.key_code[3] = KEY_VOICECOMMAND,
+#elif (defined CONFIG_MACH_XIAOMI_MIDO) || (defined CONFIG_MACH_XIAOMI_TISSOT)
 	.key_code[1] = BTN_1,
 	.key_code[2] = BTN_2,
 	.key_code[3] = 0,
@@ -1628,7 +1632,14 @@ static void *def_msm8952_wcd_mbhc_cal(void)
 	 * 210-290 == Button 2
 	 * 360-680 == Button 3
 	 */
-#ifdef CONFIG_MACH_XIAOMI_MIDO
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+	/* Stock Nubia MBHC current-source and mic-bias thresholds, in mV. */
+	btn_low[0] = btn_high[0] = 110;
+	btn_low[1] = btn_high[1] = 250;
+	btn_low[2] = btn_high[2] = 437;
+	btn_low[3] = btn_high[3] = 437;
+	btn_low[4] = btn_high[4] = 437;
+#elif defined(CONFIG_MACH_XIAOMI_MIDO)
 	btn_low[0] = 73;
 	btn_high[0] = 73;
 	btn_low[1] = 233;
@@ -1672,6 +1683,9 @@ static int msm_audrx_init(struct snd_soc_pcm_runtime *rtd)
 	struct snd_soc_codec *dig_cdc = rtd->codec_dais[DIG_CDC]->codec;
 	struct snd_soc_codec *ana_cdc = rtd->codec_dais[ANA_CDC]->codec;
 	struct snd_soc_dapm_context *dapm = snd_soc_codec_get_dapm(ana_cdc);
+	struct snd_soc_dapm_context *dmic_dapm =
+		IS_ENABLED(CONFIG_SND_SOC_NX549J_AW8736) ?
+		snd_soc_codec_get_dapm(dig_cdc) : dapm;
 	struct msm_asoc_mach_data *pdata = snd_soc_card_get_drvdata(rtd->card);
 	struct snd_card *card;
 	int ret = -ENOMEM;
@@ -1693,8 +1707,8 @@ static int msm_audrx_init(struct snd_soc_pcm_runtime *rtd)
 	snd_soc_dapm_ignore_suspend(dapm, "AMIC1");
 	snd_soc_dapm_ignore_suspend(dapm, "AMIC2");
 	snd_soc_dapm_ignore_suspend(dapm, "AMIC3");
-	snd_soc_dapm_ignore_suspend(dapm, "DMIC1");
-	snd_soc_dapm_ignore_suspend(dapm, "DMIC2");
+	snd_soc_dapm_ignore_suspend(dmic_dapm, "DMIC1");
+	snd_soc_dapm_ignore_suspend(dmic_dapm, "DMIC2");
 	snd_soc_dapm_ignore_suspend(dapm, "WSA_SPK OUT");
 	snd_soc_dapm_ignore_suspend(dapm, "LINEOUT");
 	snd_soc_dapm_ignore_suspend(dapm, "Ext Spk");

@@ -40,6 +40,10 @@ bool is_jack_insert = false;
 void wcd_mbhc_jack_report(struct wcd_mbhc *mbhc,
 			  struct snd_soc_jack *jack, int status, int mask)
 {
+	if (IS_ENABLED(CONFIG_SND_SOC_NX549J_AW8736) &&
+	    jack == &mbhc->headset_jack)
+		pr_info_ratelimited("NX549J: MBHC jack status=%#x mask=%#x\n",
+				    status, mask);
 #ifdef CONFIG_MACH_XIAOMI_TISSOT
 	if (!status && (jack->jack->type&WCD_MBHC_JACK_MASK)) {
 		 is_jack_insert = false;
@@ -1046,6 +1050,8 @@ static irqreturn_t wcd_mbhc_mech_plug_detect_irq(int irq, void *data)
 	int r = IRQ_HANDLED;
 	struct wcd_mbhc *mbhc = data;
 
+	if (IS_ENABLED(CONFIG_SND_SOC_NX549J_AW8736))
+		pr_info_ratelimited("NX549J: MBHC mechanical IRQ\n");
 	pr_debug("%s: enter\n", __func__);
 	if (unlikely((mbhc->mbhc_cb->lock_sleep(mbhc, true)) == false)) {
 		pr_warn("%s: failed to hold suspend\n", __func__);
@@ -1180,7 +1186,8 @@ static irqreturn_t wcd_mbhc_btn_press_handler(int irq, void *data)
 	mbhc->buttons_pressed |= mask;
 	mbhc->mbhc_cb->lock_sleep(mbhc, true);
 	if (schedule_delayed_work(&mbhc->mbhc_btn_dwork,
-				msecs_to_jiffies(400)) == 0) {
+			msecs_to_jiffies(IS_ENABLED(CONFIG_SND_SOC_NX549J_AW8736) ?
+					 800 : 400)) == 0) {
 		WARN(1, "Button pressed twice without release event\n");
 		mbhc->mbhc_cb->lock_sleep(mbhc, false);
 	}
@@ -1388,8 +1395,9 @@ static int wcd_mbhc_initialise(struct wcd_mbhc *mbhc)
 		WCD_MBHC_REG_UPDATE_BITS(WCD_MBHC_INSREM_DBNC, 6);
 	}
 
-	/* Button Debounce set to 16ms */
-	WCD_MBHC_REG_UPDATE_BITS(WCD_MBHC_BTN_DBNC, 2);
+	/* Nubia uses 32 ms button debounce, other boards use 16 ms. */
+	WCD_MBHC_REG_UPDATE_BITS(WCD_MBHC_BTN_DBNC,
+			(IS_ENABLED(CONFIG_SND_SOC_NX549J_AW8736) ? 3 : 2));
 
 	/* Enable micbias ramp */
 	if (mbhc->mbhc_cb->mbhc_micb_ramp_control)

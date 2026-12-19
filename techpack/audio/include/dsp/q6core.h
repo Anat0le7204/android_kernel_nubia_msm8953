@@ -22,6 +22,15 @@
 
 bool q6core_is_adsp_ready(void);
 
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+bool q6core_uses_avs_2_7(void);
+#else
+static inline bool q6core_uses_avs_2_7(void)
+{
+	return false;
+}
+#endif
+
 int q6core_get_service_version(uint32_t service_id,
 			       struct avcs_fwk_ver_info *ver_info,
 			       size_t size);
