@@ -177,8 +177,5 @@
 
 /*
  * PMI8950 haptics are owned by nx549/msm8953-nx549-sensors.dtsi.
- * The downstream-effective configuration is LRA (actuator-type = <0>),
- * vmax 2700 mV and wave-play-rate 4165 us, taken from the 3.18 mtp
- * overlay (it overrides the ERM values of the 3.18 base).  Keep a single
- * owner for this node to avoid two fragments fighting over it.
+ * Use the ERM settings from the shipping NX549J DTB in that fragment.
  */

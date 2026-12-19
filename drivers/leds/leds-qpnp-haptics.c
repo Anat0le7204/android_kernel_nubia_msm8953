@@ -755,6 +755,11 @@ static int qpnp_haptics_play(struct hap_chip *chip, bool enable)
 
 		if (chip->play_mode == HAP_BUFFER)
 			time_ms = get_buffer_mode_duration(chip);
+#ifdef NX549J_LEGACY_VENDOR
+		if (chip->act_type == HAP_ERM)
+			dev_info_ratelimited(&chip->pdev->dev,
+				"NX549J: ERM play enabled for %d ms\n", time_ms);
+#endif
 		hrtimer_start(&chip->stop_timer,
 			ktime_set(time_ms / MSEC_PER_SEC,
 			(time_ms % MSEC_PER_SEC) * NSEC_PER_MSEC),
@@ -1521,6 +1526,10 @@ static ssize_t qpnp_haptics_store_activate(struct device *dev,
 		return count;
 
 	if (val) {
+#ifdef NX549J_LEGACY_VENDOR
+		dev_info_once(&chip->pdev->dev,
+			      "NX549J: vibrator activate requested\n");
+#endif
 		hrtimer_cancel(&chip->stop_timer);
 		if (is_sw_lra_auto_resonance_control(chip))
 			hrtimer_cancel(&chip->auto_res_err_poll_timer);

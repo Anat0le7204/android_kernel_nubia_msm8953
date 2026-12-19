@@ -224,27 +224,16 @@
 };
 
 /* =====================================================================
- * 6. Vibrator: PMI8950 haptics (LRA)
+ * 6. Vibrator: PMI8950 haptics (ERM)
  * ---------------------------------------------------------------------
- * 3.18 effective values = msm-pmi8950.dtsi base (vmax-mv 2700) overridden by
- * msm8953-mtp.dtsi: actuator-type "lra", lra-auto-res-mode "qwd",
- * lra-high-z "opt1", lra-res-cal-period 0, wave-play-rate-us 4165.
- *
- * 4.9 driver: drivers/leds/leds-qpnp-haptics.c (same compatible
- * "qcom,qpnp-haptics"), so the node is live.  Two translation notes:
- *   - qcom,actuator-type is a *u32* in 4.9, not a string:
- *     HAP_LRA == 0, HAP_ERM == 1 (leds-qpnp-haptics.c:57).  3.18 "lra" -> 0.
- *   - qcom,ztemt_vibrator_ms (Nubia's "vibrate N*ms" tuning knob, <22>) has no
- *     counterpart in the 4.9 driver and is dropped.
+ * The shipping NX549J 3.18 DTB specifies "erm" with direct drive.
+ * The 4.9 binding uses HAP_ERM = 1. Inherit the PMI8950 square wave,
+ * 800 mA limit, short-circuit protection and brake pattern.
  * ===================================================================== */
 &pmi_haptic {
-	qcom,actuator-type = <0>;		/* "lra" */
-	qcom,lra-auto-res-mode = "qwd";
-	qcom,lra-high-z = "opt1";
-	qcom,lra-res-cal-period = <0>;
+	qcom,actuator-type = <1>;
 	qcom,wave-play-rate-us = <4165>;
 	qcom,vmax-mv = <2700>;
-	/* qcom,ztemt_vibrator_ms = <22>;  -- not supported by 4.9 driver */
 };
 
 /* =====================================================================
