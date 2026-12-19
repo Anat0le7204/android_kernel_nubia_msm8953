@@ -5,6 +5,13 @@ config SND_SOC_QCOM
           Say Y or M if you want to add support to use audio devices
           in Qualcomm Technologies SOC-based platforms.
 
+config SND_SOC_NX549J_AW8736
+	bool "Nubia NX549J internal codec with AW8736 speaker amplifier"
+	depends on ARCH_MSM8953 && !MACH_XIAOMI_MSM8953 && GPIOLIB
+	help
+	  Select the GPIO-controlled AW8736 on the NX549J. The quinary
+	  MI2S ports have no MAX98927 codec on this board.
+
 config SND_SOC_LPASS_CPU
 	tristate
 	select REGMAP_MMIO

@@ -351,6 +351,47 @@ int is_ext_spk_gpio_support(struct platform_device *pdev,
 	return 0;
 }
 
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+/*
+ * The NX549J 3.18 driver selects the AW8736 mode with five rising
+ * edges on TLMM GPIO25. A repeated enable must not restart the sequence.
+ */
+static int nx549j_aw8736_set(int gpio, bool enable)
+{
+	int i, ret;
+
+	if (!gpio_is_valid(gpio))
+		return -ENODEV;
+	if (!enable)
+		return gpio_direction_output(gpio, 0);
+	ret = gpio_get_value_cansleep(gpio);
+	if (ret)
+		return ret < 0 ? ret : 0;
+
+	for (i = 0; i < 9; i++) {
+		ret = gpio_direction_output(gpio, !(i & 1));
+		if (ret) {
+			gpio_direction_output(gpio, 0);
+			return ret;
+		}
+	}
+	return 0;
+}
+
+static int enable_spk_ext_pa(struct snd_soc_codec *codec, int enable)
+{
+	struct msm_asoc_mach_data *pdata =
+		snd_soc_card_get_drvdata(codec->component.card);
+	int ret = nx549j_aw8736_set(pdata->spk_ext_pa_gpio, enable);
+
+	if (ret)
+		dev_warn_ratelimited(codec->dev, "AW8736 switch %d failed (%d)\n",
+				     enable, ret);
+	else if (enable)
+		dev_info_once(codec->dev, "NX549J: AW8736 speaker path enabled\n");
+	return ret;
+}
+#else
 static int enable_spk_ext_pa(struct snd_soc_codec *codec, int enable)
 {
 	struct snd_soc_card *card = codec->component.card;
@@ -408,6 +449,7 @@ static int enable_spk_ext_pa(struct snd_soc_codec *codec, int enable)
 	}
 	return 0;
 }
+#endif
 
 static bool msm8952_swap_gnd_mic(struct snd_soc_codec *codec, bool active)
 {
@@ -3347,6 +3389,20 @@ parse_mclk_freq:
 		pr_err("%s:  doesn't support external speaker pa\n",
 				__func__);
 
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+	if (pdata->spk_ext_pa_gpio == -EPROBE_DEFER) {
+		ret = -EPROBE_DEFER;
+		goto err;
+	}
+	if (gpio_is_valid(pdata->spk_ext_pa_gpio)) {
+		ret = devm_gpio_request_one(&pdev->dev, pdata->spk_ext_pa_gpio,
+					    GPIOF_OUT_INIT_LOW, "nx549j-aw8736");
+		if (ret) {
+			dev_warn(&pdev->dev, "AW8736 GPIO unavailable (%d)\n", ret);
+			pdata->spk_ext_pa_gpio = -EINVAL;
+		}
+	}
+#endif
 	pdata->comp_gpio_p = of_parse_phandle(pdev->dev.of_node,
 					"qcom,cdc-comp-gpios", 0);
 
@@ -3442,6 +3498,10 @@ parse_mclk_freq:
 		goto err;
 	}
 
+#ifdef CONFIG_SND_SOC_NX549J_AW8736
+	dev_info(&pdev->dev, "NX549J: registered sound card %s, AW8736 GPIO %d\n",
+		 card->name, pdata->spk_ext_pa_gpio);
+#endif
 	return 0;
 err:
 	if (pdata->vaddr_gpio_mux_spkr_ctl)

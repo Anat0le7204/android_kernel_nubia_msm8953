@@ -43,11 +43,9 @@
 	/*
 	 * 3.18: qcom,cdc-ext-amp-gpios = <&tlmm 25 0>;
 	 *       (ZTE/Nubia AW8736 external speaker PA, GPIO-controlled only)
-	 * 4.9 needs both halves: the GPIO number used by enable_spk_ext_pa()
-	 * and the phandle of a "qcom,msm-cdc-pinctrl" node, without which
-	 * msm_cdc_pinctrl_select_active_state() fails and the PA is never
-	 * powered on.  qcom,msm-ext-pa = "primary" is already inherited from
-	 * the generic card.
+	 * The pinctrl helper starts the PA in its low sleep state. The
+	 * NX549J machine driver owns the GPIO and programs the AW8736
+	 * directly. The generic card supplies qcom,msm-ext-pa = "primary".
 	 */
 	qcom,msm-spk-ext-pa = <&tlmm 25 0>;
 	qcom,cdc-ext-pa-gpios = <&nx549_cdc_ext_pa_gpios>;
@@ -70,6 +68,27 @@
 	/delete-property/ msm-vdd-wsa-switch-supply;
 	/delete-property/ qcom,msm-vdd-wsa-switch-voltage;
 	/delete-property/ qcom,msm-vdd-wsa-switch-current;
+
+	/* The stock mixer drives LINE_OUT. Route it to the PA callback. */
+	qcom,audio-routing =
+		"RX_BIAS", "MCLK",
+		"SPK_RX_BIAS", "MCLK",
+		"INT_LDO_H", "MCLK",
+		"RX_I2S_CLK", "MCLK",
+		"TX_I2S_CLK", "MCLK",
+		"MIC BIAS External", "Handset Mic",
+		"MIC BIAS External2", "Headset Mic",
+		"MIC BIAS External", "Secondary Mic",
+		"AMIC1", "MIC BIAS External",
+		"AMIC2", "MIC BIAS External2",
+		"AMIC3", "MIC BIAS External",
+		"ADC1_IN", "ADC1_OUT",
+		"ADC2_IN", "ADC2_OUT",
+		"ADC3_IN", "ADC3_OUT",
+		"PDM_IN_RX1", "PDM_OUT_RX1",
+		"PDM_IN_RX2", "PDM_OUT_RX2",
+		"PDM_IN_RX3", "PDM_OUT_RX3",
+		"Ext Spk", "LINEOUT PA";
 
 	/*
 	 * 3.18 muxed the DMIC0 pins (gpio89/gpio90) through the
@@ -116,6 +135,23 @@
 	/delete-node/ wsa881x-i2c-codec@45;
 };
 
+/*
+ * These pinctrl devices probe even when both WSA codecs are absent.
+ * In particular, the WSA clock sleep state takes GPIO25 away from
+ * the AW8736 by muxing it to pri_mi2s_mclk_a at boot.
+ */
+&wsa881x_analog_clk_gpio {
+	status = "disabled";
+};
+
+&wsa881x_analog_vi_gpio {
+	status = "disabled";
+};
+
+&wsa881x_analog_reset_gpio {
+	status = "disabled";
+};
+
 &slim_msm {
 	tasha_codec {
 		/delete-node/ swr_master;
@@ -124,9 +160,7 @@
 
 /* -------------------------------------------------------------------------
  * 3. External speaker PA control (AW8736 on gpio25)
- * Equivalent of the 3.18 CONFIG_FEATURE_ZTEMT_AUDIO_EXT_PA code, which
- * flipped the gpio directly without any pinctrl state.  4.9 only implements
- * the generic "qcom,msm-cdc-pinctrl" + gpio mechanism, hence this node.
+ * Keep the PA low until the speaker path is enabled.
  * ---------------------------------------------------------------------- */
 &soc {
 	nx549_cdc_ext_pa_gpios: msm_cdc_pinctrl_ext_pa {
@@ -138,10 +172,6 @@
 };
 
 &tlmm {
-	/*
-	 * gpio25 is free on NX549: the generic "wsa_clk" group that uses it
-	 * as pri_mi2s_mclk_a is never selected because the WSA codec is gone.
-	 */
 	nx549-cdc-ext-pa {
 		nx549_ext_pa_on: ext_pa_on {
 			mux {
